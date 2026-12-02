@@ -79,6 +79,7 @@
         <coral-tabview>
             <coral-tablist target="main-panel-1">
                 <coral-tab>Manage</coral-tab>
+                <coral-tab>Validate</coral-tab>
                 <coral-tab>Export</coral-tab>
                 <coral-tab>Import</coral-tab>
                 <coral-tab>Publish</coral-tab>
@@ -160,6 +161,19 @@
                                 Next
                             </a>
                         </div>
+                    </section>
+                </coral-panel>
+                <coral-panel class="coral-Well">
+                    <section>
+                        <h2 class="coral-Heading coral-Heading--2">Validate Redirect Rules</h2>
+                        <p>Find redirect rules whose target page or asset no longer exists, for example because it was moved, renamed or deleted.
+                            Only targets resolving to a path within the <i>Request Paths</i> of the Redirect Filter OSGi configuration are checked, using your read permissions.
+                            Targets with placeholders (e.g. <i>$1</i>), external URLs and other paths are not checked.</p>
+                        <div class="coral-Form-fieldwrapper">
+                            <button class="coral-Button acs-redirects-validate" icon="checkCircle" is="coral-button" variant="primary"
+                                    data-url="${context.redirectResource.path}.validate.json">Validate Redirect Rules</button>
+                        </div>
+                        <div id="acs-redirects-validation-result"></div>
                     </section>
                 </coral-panel>
                 <coral-panel class="coral-Well">

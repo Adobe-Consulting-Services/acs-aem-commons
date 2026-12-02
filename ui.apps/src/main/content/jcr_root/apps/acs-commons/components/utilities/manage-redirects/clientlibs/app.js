@@ -95,6 +95,7 @@
       var ruleId = $form.attr("ruleId");
 
       $("#" + ruleId).remove();
+      refreshValidationIfShown();
     });
     return false;
   });
@@ -126,9 +127,13 @@
         } else {
           tr = $("#" + redirectId)[0];
         }
-        tr.innerHTML = trHtml;
+        // rules edited from the Validate tab may not be loaded in the paginated Manage table
+        if (tr) {
+          tr.innerHTML = trHtml;
+        }
         var ui = $(window).adaptTo("foundation-ui");
         ui.clearWait();
+        refreshValidationIfShown();
       });
     }
   });
@@ -166,6 +171,120 @@
     }).done(function (response) {
       location.reload(true);
     });
+    return false;
+  });
+
+  var VALIDATE_RESULT_SELECTOR = "#acs-redirects-validation-result";
+
+  function runValidation() {
+    var $result = $(VALIDATE_RESULT_SELECTOR).empty();
+    var ui = $(window).adaptTo("foundation-ui");
+    ui.wait();
+    $.ajax({
+      url: $(".acs-redirects-validate").data("url"),
+      type: "GET",
+      dataType: "json",
+      cache: false
+    }).always(function () {
+      ui.clearWait();
+    }).fail(function () {
+      $result.append($("<coral-alert variant='error'>").append(
+        $("<coral-alert-content>").text("Failed to validate redirect rules.")));
+    }).done(function (response) {
+      var broken = response.broken;
+      var summary = broken.length + " broken of " + response.checked + " checked rules. " +
+        response.notChecked + " of " + response.total + " rules were not checked.";
+      $result.append($("<coral-alert>").attr("variant", broken.length ? "warning" : "success")
+        .append($("<coral-alert-header>").text(broken.length ? "Broken redirect rules found" : "No broken redirect rules found"))
+        .append($("<coral-alert-content>").text(summary)));
+      if (!broken.length) {
+        return;
+      }
+      var $tbody = $("<tbody is='coral-table-body'>");
+      $.each(broken, function (i, rule) {
+        $tbody.append($("<tr is='coral-table-row'>")
+          .append($("<td is='coral-table-cell' style='width:20px;'>")
+            .append($("<a class='coral-Link acs-redirects-validation-edit' href='#' title='Edit'>")
+              .attr("data-path", rule.path)
+              .append($("<coral-icon icon='edit' size='XS'>"))))
+          .append($("<td is='coral-table-cell'>").text(rule.source))
+          .append($("<td is='coral-table-cell'>").text(rule.target))
+          .append($("<td is='coral-table-cell'>").text(rule.statusCode))
+          .append($("<td is='coral-table-cell'>").text(rule.checkedPath))
+          .append($("<td is='coral-table-cell' style='width:20px;'>")
+            .append($("<a class='coral-Link acs-redirects-validation-remove' href='#' title='Remove'>")
+              .attr("data-path", rule.path).attr("data-source", rule.source)
+              .append($("<coral-icon icon='delete' size='XS'>")))));
+      });
+      $result.append($("<table is='coral-table'>")
+        .append($("<thead is='coral-table-head'>").append($("<tr is='coral-table-row'>")
+          .append($("<th is='coral-table-headercell'>").text("Edit"))
+          .append($("<th is='coral-table-headercell'>").text("Redirect From"))
+          .append($("<th is='coral-table-headercell'>").text("Redirect To"))
+          .append($("<th is='coral-table-headercell'>").text("Status Code"))
+          .append($("<th is='coral-table-headercell'>").text("Missing Path"))
+          .append($("<th is='coral-table-headercell'>"))))
+        .append($tbody));
+    });
+  }
+
+  function refreshValidationIfShown() {
+    if ($(VALIDATE_RESULT_SELECTOR).children().length) {
+      runValidation();
+    }
+  }
+
+  $(document).on("click", ".acs-redirects-validate", function (e) {
+    e.preventDefault();
+    runValidation();
+    return false;
+  });
+
+  // The Manage table is paginated, so load the rule's row markup to populate the edit dialog
+  $(document).on("click", ".acs-redirects-validation-edit", function (e) {
+    e.preventDefault();
+    var path = $(this).attr("data-path");
+    $.ajax({
+      url: path + ".html",
+      cache: false
+    }).done(function (trHtml) {
+      var tr = document.createElement("tr");
+      tr.id = path.substring(path.lastIndexOf("/") + 1);
+      tr.dataset.path = path;
+      tr.innerHTML = trHtml;
+      updateFormData($(tr));
+      showEditDialog();
+    }).fail(function () {
+      $(window).adaptTo("foundation-ui").alert("Error", "Failed to load redirect rule " + path, "error");
+    });
+    return false;
+  });
+
+  $(document).on("click", ".acs-redirects-validation-remove", function (e) {
+    e.preventDefault();
+    var path = $(this).attr("data-path");
+    var ui = $(window).adaptTo("foundation-ui");
+    ui.prompt("Remove Redirect Rule",
+      "Are you sure you want to remove the redirect rule for " + $(this).attr("data-source") + "?",
+      "warning",
+      [{ text: "Cancel" }, {
+        text: "Remove",
+        warning: true,
+        handler: function () {
+          $.ajax({
+            url: path,
+            type: "POST",
+            data: { ":operation": "delete" }
+          }).done(function () {
+            $(TABLE_SELECTOR).find("tr").filter(function () {
+              return this.dataset.path === path;
+            }).remove();
+            runValidation();
+          }).fail(function () {
+            ui.alert("Error", "Failed to remove redirect rule " + path, "error");
+          });
+        }
+      }]);
     return false;
   });
 

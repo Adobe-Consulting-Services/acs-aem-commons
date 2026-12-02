@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com)
 
 [Unreleased]: https://github.com/Adobe-Consulting-Services/acs-aem-commons/compare/acs-aem-commons-6.17.6...HEAD
 
+### Added
+
+- #3822 Redirect Manager: add an on-demand "Validate" action that reports redirect rules whose target page or asset no longer exists (e.g. after a move or rename), with Edit and Remove actions to fix them
+
 ### Fixed
 
 - #3808 ResourceResolverMapTransformerFactory: decode mapped paths with URI#getPath, like the OOTB LinkCheckerTransformer, instead of URLCodec, which replaced non-ASCII characters (eg. "©") with "?" (turning the rest of the path into a query string) and decoded "+" to a space
