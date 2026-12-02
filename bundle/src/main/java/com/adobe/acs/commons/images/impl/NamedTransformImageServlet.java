@@ -232,14 +232,16 @@ public class NamedTransformImageServlet extends SlingSafeMethodsServlet implemen
         final String mimeType = getMimeType(request, image);
         Layer layer = getLayer(image);
 
-        // Adjust layer to image orientation
-        processImageOrientation(image.getResource(), layer);
-        
         if (layer == null) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
-        
+
+        // Generated renditions (eg. cq5dam.web.*) are already orientation-corrected; only the original needs adjusting
+        if (isOriginalRendition(image)) {
+            processImageOrientation(image.getResource(), layer);
+        }
+
         // Transform the image
         layer = this.transform(layer, imageTransformersWithParams, request);
 
@@ -337,6 +339,20 @@ public class NamedTransformImageServlet extends SlingSafeMethodsServlet implemen
         }
       }
     }
+  }
+
+  /**
+   * @param image the resolved image
+   * @return true if the image is an asset whose layer is read from the asset's original rendition
+   */
+  private boolean isOriginalRendition(Image image) {
+    final Resource resource = image.getResource();
+    if (!DamUtil.isAsset(resource)) {
+      return false;
+    }
+    final Asset asset = DamUtil.resolveToAsset(resource);
+    final Rendition original = asset == null ? null : asset.getOriginal();
+    return original != null && StringUtils.equals(original.getPath(), image.getFileReference());
   }
 
   /**
