@@ -248,10 +248,15 @@
       url: path + ".html",
       cache: false
     }).done(function (trHtml) {
-      var tr = document.createElement("tr");
+      // parse into an inert document; only the cells' data attributes are needed to populate the dialog
+      var doc = new DOMParser().parseFromString("<table><tbody>" + trHtml + "</tbody></table>", "text/html");
+      var tr = doc.querySelector("tr");
+      if (!tr) {
+        $(window).adaptTo("foundation-ui").alert("Error", "Failed to load redirect rule " + path, "error");
+        return;
+      }
       tr.id = path.substring(path.lastIndexOf("/") + 1);
       tr.dataset.path = path;
-      tr.innerHTML = trHtml;
       updateFormData($(tr));
       showEditDialog();
     }).fail(function () {

@@ -72,6 +72,7 @@ public class ValidateRedirectMapServlet extends SlingSafeMethodsServlet {
     // property name and default of RedirectFilter.Config#paths
     static final String FILTER_PATHS_PROPERTY = "paths";
     static final List<String> DEFAULT_FILTER_PATHS = Collections.singletonList("/content");
+    private static final String PATH_SEPARATOR = "/";
     private static final Pattern ABSOLUTE_URL = Pattern.compile("^(https?://|www\\.|//).*");
 
     private transient volatile List<String> filterPaths = DEFAULT_FILTER_PATHS;
@@ -92,6 +93,7 @@ public class ValidateRedirectMapServlet extends SlingSafeMethodsServlet {
                 .collect(Collectors.toList());
     }
 
+    @SuppressWarnings("squid:S1172") // signature required by OSGi DS to match bindRedirectFilter
     protected void unbindRedirectFilter(Map<String, Object> properties) {
         filterPaths = DEFAULT_FILTER_PATHS;
     }
@@ -110,18 +112,11 @@ public class ValidateRedirectMapServlet extends SlingSafeMethodsServlet {
             }
             total++;
             String path = getCheckablePath(rule, contextPrefix, filterPaths);
-            if (path == null) {
-                continue;
-            }
-            checked++;
-            if (!exists(request.getResourceResolver(), path)) {
-                Map<String, Object> entry = new LinkedHashMap<>();
-                entry.put("path", ruleResource.getPath());
-                entry.put("source", rule.getSource());
-                entry.put("target", rule.getTarget());
-                entry.put("statusCode", rule.getStatusCode());
-                entry.put("checkedPath", path);
-                broken.add(entry);
+            if (path != null) {
+                checked++;
+                if (!exists(request.getResourceResolver(), path)) {
+                    broken.add(toBrokenEntry(ruleResource, rule, path));
+                }
             }
         }
 
@@ -134,6 +129,16 @@ public class ValidateRedirectMapServlet extends SlingSafeMethodsServlet {
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
         new ObjectMapper().writeValue(response.getWriter(), result);
+    }
+
+    private static Map<String, Object> toBrokenEntry(Resource ruleResource, RedirectRule rule, String checkedPath) {
+        Map<String, Object> entry = new LinkedHashMap<>();
+        entry.put("path", ruleResource.getPath());
+        entry.put("source", rule.getSource());
+        entry.put("target", rule.getTarget());
+        entry.put("statusCode", rule.getStatusCode());
+        entry.put("checkedPath", checkedPath);
+        return entry;
     }
 
     /**
@@ -154,12 +159,12 @@ public class ValidateRedirectMapServlet extends SlingSafeMethodsServlet {
             path = contextPrefix + path;
         }
         path = StringUtils.substringBefore(StringUtils.substringBefore(path, "#"), "?");
-        if (!path.startsWith("/")) {
+        if (!path.startsWith(PATH_SEPARATOR)) {
             return null;
         }
         String checkedPath = path;
         boolean withinFilterPaths = filterPaths.isEmpty() || filterPaths.stream()
-                .anyMatch(p -> p.equals("/") || checkedPath.equals(p) || checkedPath.startsWith(p + "/"));
+                .anyMatch(p -> p.equals(PATH_SEPARATOR) || checkedPath.equals(p) || checkedPath.startsWith(p + PATH_SEPARATOR));
         return withinFilterPaths ? path : null;
     }
 
