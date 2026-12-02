@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com)
 ### Fixed
 
 - #3808 ResourceResolverMapTransformerFactory: decode mapped paths with URI#getPath, like the OOTB LinkCheckerTransformer, instead of URLCodec, which replaced non-ASCII characters (eg. "©") with "?" (turning the rest of the path into a query string) and decoded "+" to a space
+- #3784 Named Transform Image Servlet: apply the asset's tiff:Orientation only when transforming the original rendition, so already orientation-corrected renditions (eg. cq5dam.web.*) are no longer rotated twice
 
 ### Changed
 
