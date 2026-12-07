@@ -14,10 +14,17 @@ The format is based on [Keep a Changelog](http://keepachangelog.com)
 
 ### Fixed
 
+- MCP report pagination: clamp oversized page numbers safely and accept only supported page sizes (25, 50, 75, 100).
+
 - #3808 ResourceResolverMapTransformerFactory: decode mapped paths with URI#getPath, like the OOTB LinkCheckerTransformer, instead of URLCodec, which replaced non-ASCII characters (eg. "©") with "?" (turning the rest of the path into a query string) and decoded "+" to a space
 - generate-user-uuid.groovy: move the shebang line back to the top of the file, above the license header, so the script runs again with Groovy 3 and later
 
 ### Changed
+
+- Add numbered page navigation and a results-per-page dropdown to MCP reports.
+
+- Style MCP report pagination with Coral controls, directional buttons, and navigation above and below the results.
+- Add pagination to MCP HTML reports, with configurable page sizes and navigation for both report storage formats.
 
 ## [6.17.6] - 2026-09-08
 
