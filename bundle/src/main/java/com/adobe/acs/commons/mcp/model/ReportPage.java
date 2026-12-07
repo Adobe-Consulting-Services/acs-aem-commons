@@ -55,12 +55,14 @@ public class ReportPage {
 
     static int parsePageSize(String value) {
         int size = parsePage(value);
-        return size == 0 ? 100 : Math.min(size, 500);
+        return size == 25 || size == 50 || size == 75 || size == 100
+                ? size
+                : 100;
     }
 
     static int parsePage(String value) {
         try {
-            return Math.max(0, Integer.parseInt(value));
+            return (int) Math.max(0, Math.min(Long.parseLong(value), Integer.MAX_VALUE));
         } catch (NumberFormatException e) {
             return 0;
         }
