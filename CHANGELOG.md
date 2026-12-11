@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com)
 
 - #3808 ResourceResolverMapTransformerFactory: decode mapped paths with URI#getPath, like the OOTB LinkCheckerTransformer, instead of URLCodec, which replaced non-ASCII characters (eg. "©") with "?" (turning the rest of the path into a query string) and decoded "+" to a space
 - generate-user-uuid.groovy: move the shebang line back to the top of the file, above the license header, so the script runs again with Groovy 3 and later
+- #3591 ui.content: use import mode `update` instead of `replace` for the filter roots below `/etc/dam/video`, `/etc/designs`, `/etc/notification` and `/var`, to fix Cloud Manager code quality warnings. Content added by authors below these roots is no longer removed on upgrade
 
 ### Changed
 

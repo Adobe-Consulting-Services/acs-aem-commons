@@ -62,14 +62,14 @@
         <include pattern="/etc/acs-commons/version-replicator"/>
         <include pattern="/etc/acs-commons/workflow-remover"/>
     </filter>
-    <filter root="/etc/dam/video/flacmono"/>
-    <filter root="/etc/dam/video/mp3hq"/>
-    <filter root="/etc/dam/video/ogghq"/>
-    <filter root="/etc/designs/acs-commons"/>
-    <filter root="/etc/notification/email">
+    <filter root="/etc/dam/video/flacmono" mode="update"/>
+    <filter root="/etc/dam/video/mp3hq" mode="update"/>
+    <filter root="/etc/dam/video/ogghq" mode="update"/>
+    <filter root="/etc/designs/acs-commons" mode="update"/>
+    <filter root="/etc/notification/email" mode="update">
         <include pattern="/etc/notification/email/acs-commons(/.*)?"/>
     </filter>
-    <filter root="/var/acs-commons">
+    <filter root="/var/acs-commons" mode="update">
         <include pattern="/var/acs-commons/reports"/>
         <include pattern="/var/acs-commons/reports/sample-component-instances(/.*)?"/>
         <include pattern="/var/acs-commons/reports/sample-components-report(/.*)?"/>
