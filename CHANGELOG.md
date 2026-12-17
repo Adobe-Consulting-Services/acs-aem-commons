@@ -10,11 +10,27 @@ The format is based on [Keep a Changelog](http://keepachangelog.com)
 
 ## Unreleased
 
+[Unreleased]: https://github.com/Adobe-Consulting-Services/acs-aem-commons/compare/acs-aem-commons-6.17.6...HEAD
+
 ### Fixed
 
+- #3808 ResourceResolverMapTransformerFactory: decode mapped paths with URI#getPath, like the OOTB LinkCheckerTransformer, instead of URLCodec, which replaced non-ASCII characters (eg. "©") with "?" (turning the rest of the path into a query string) and decoded "+" to a space
+- generate-user-uuid.groovy: move the shebang line back to the top of the file, above the license header, so the script runs again with Groovy 3 and later
+
+### Changed
+
+## [6.17.6] - 2026-09-08
+
+### Fixed
+
+- #3533 ReferencesModel: fix NullPointerException in CSV export when a reference has a null or blank target, causing affected rows to be silently dropped from the report
+- #3628 Fix URL decoding issue in named transform image servlet
+- #3757 Redirect Manager: catch IllegalArgumentException from URI.create() to prevent uncaught throwable on malicious/malformed request URLs
 - #2165 ResourceResolverMapTransformerFactory: stop decoding the query string/fragment of rewritten attributes, which allowed unescaped characters (eg. a double quote) to break out of the HTML attribute
 
 ### Changed
+
+- #3710 Use a dedicated service user/subservice for Redirects Package creation and replication
 
 ## [6.17.4] - 2026-06-20
 

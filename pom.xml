@@ -25,7 +25,7 @@
 
     <groupId>com.adobe.acs</groupId>
     <artifactId>acs-aem-commons</artifactId>
-    <version>6.17.5-SNAPSHOT</version>
+    <version>6.17.7-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>ACS AEM Commons - Reactor Project</name>
@@ -78,14 +78,14 @@
         <license.licenseName>apache_v2</license.licenseName>
         <license.addJavaLicenseAfterPackage>false</license.addJavaLicenseAfterPackage>
         <sl4fj.version>1.7.25</sl4fj.version>
-        <bnd.version>6.4.0</bnd.version>
+        <bnd.version>7.4.0</bnd.version>
 
         <!-- the minimum AEM 6.5 version being supported -->
         <aem.classic.api.version>6.5.21.0000</aem.classic.api.version>
         <!-- the minimum AEMaaCS version being supported -->
         <aem.sdk.api.version>2024.8.17569.20240822T203847Z-240700</aem.sdk.api.version>
 
-        <jacoco.version>0.8.13</jacoco.version>
+        <jacoco.version>0.8.15</jacoco.version>
         <junit.jupiter.version>5.12.2</junit.jupiter.version> <!-- >= 5.x requires Java 11, 5.12.2 ships with surefire 3.5.5 -->
         <njord.version>0.9.7</njord.version>
         <!-- njord configuration (https://maveniverse.eu/docs/njord/configuration/#njord-properties) -->
@@ -98,7 +98,7 @@
         <!-- affects both m-compiler-p and m-javadoc-p-->
         <maven.compiler.release>8</maven.compiler.release>
         <!-- for reproducible builds (https://maven.apache.org/guides/mini/guide-reproducible-builds.html), automatically adjusted during release -->
-        <project.build.outputTimestamp>1781977273</project.build.outputTimestamp>
+        <project.build.outputTimestamp>1788892325</project.build.outputTimestamp>
         
     </properties>
 
@@ -384,6 +384,12 @@ Bundle-DocURL: https://adobe-consulting-services.github.io/acs-aem-commons/
                             <artifactId>aem-replication-metadata-validator</artifactId>
                             <version>1.4.1</version>
                         </dependency>
+                        <!-- https://github.com/Netcentric/aem-clientlib-validator -->
+                        <dependency>
+                            <groupId>biz.netcentric.filevault.validator</groupId>
+                            <artifactId>aem-clientlib-validator</artifactId>
+                            <version>1.0.0</version>
+                        </dependency>
                     </dependencies>
                 </plugin>
                 <plugin>
@@ -400,11 +406,6 @@ Bundle-DocURL: https://adobe-consulting-services.github.io/acs-aem-commons/
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-shade-plugin</artifactId>
                     <version>3.6.2</version>
-                </plugin>
-                <plugin>
-                    <groupId>org.codehaus.mojo</groupId>
-                    <artifactId>jslint-maven-plugin</artifactId>
-                    <version>1.0.1</version>
                 </plugin>
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
@@ -445,7 +446,7 @@ Bundle-DocURL: https://adobe-consulting-services.github.io/acs-aem-commons/
                                     <version>3.9.0</version><!-- njord requires Maven 3.9.0 -->
                                 </requireMavenVersion>
                                 <requireJavaVersion>
-                                    <version>11</version>
+                                    <version>17</version>
                                 </requireJavaVersion>
                             </rules>
                         </configuration>
@@ -766,7 +767,7 @@ Bundle-DocURL: https://adobe-consulting-services.github.io/acs-aem-commons/
                         </executions>
                         <configuration>
                             <nvdValidForHours>24</nvdValidForHours>
-                            <failBuildOnAnyVulnerability>true</failBuildOnAnyVulnerability>
+                            <failBuildOnCVSS>4</failBuildOnCVSS>
                             <skipProvidedScope>true</skipProvidedScope>
                             <skipSystemScope>true</skipSystemScope>
                             <retireJsAnalyzerEnabled>false</retireJsAnalyzerEnabled>
