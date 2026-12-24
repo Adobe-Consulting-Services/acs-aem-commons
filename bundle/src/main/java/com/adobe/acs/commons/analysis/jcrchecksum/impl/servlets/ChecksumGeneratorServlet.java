@@ -28,6 +28,8 @@ import org.apache.sling.api.SlingHttpServletResponse;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
 import org.osgi.service.component.annotations.Reference;
+import org.osgi.service.metatype.annotations.Designate;
+import org.osgi.service.metatype.annotations.ObjectClassDefinition;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -45,7 +47,17 @@ import java.util.Set;
         "sling.servlet.paths=" + ChecksumGeneratorServlet.SERVLET_PATH,
         "sling.auth.requirements=-" + ChecksumGeneratorServlet.SERVLET_PATH
 })
+@Designate(ocd = ChecksumGeneratorServlet.Config.class)
 public class ChecksumGeneratorServlet extends BaseChecksumServlet {
+    @ObjectClassDefinition(
+            name = "ACS AEM Commons - JCR Compare Checksum Generator Servlet",
+            description = "Create this configuration to enable the JCR Compare checksum endpoint. "
+                    + "Delete it to disable the endpoint."
+    )
+    @interface Config {
+        // intentionally empty, required to enforce the ConfigurationPolicy
+    }
+
     public static final Logger log = LoggerFactory.getLogger(ChecksumGeneratorServlet.class);
 
     @Reference

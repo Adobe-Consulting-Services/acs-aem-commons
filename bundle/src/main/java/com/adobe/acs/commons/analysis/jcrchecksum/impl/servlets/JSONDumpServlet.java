@@ -29,6 +29,8 @@ import org.apache.sling.api.SlingHttpServletRequest;
 import org.apache.sling.api.SlingHttpServletResponse;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
+import org.osgi.service.metatype.annotations.Designate;
+import org.osgi.service.metatype.annotations.ObjectClassDefinition;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,7 +51,17 @@ import java.util.Set;
         "sling.servlet.paths=" + JSONDumpServlet.SERVLET_PATH,
         "sling.auth.requirements=-" + JSONDumpServlet.SERVLET_PATH
 })
+@Designate(ocd = JSONDumpServlet.Config.class)
 public class JSONDumpServlet extends BaseChecksumServlet {
+    @ObjectClassDefinition(
+            name = "ACS AEM Commons - JCR Compare JSON Dump Servlet",
+            description = "Create this configuration to enable the JCR Compare JSON dump endpoint. "
+                    + "Delete it to disable the endpoint."
+    )
+    @interface Config {
+        // intentionally empty, required to enforce the ConfigurationPolicy
+    }
+
     private static final Logger log = LoggerFactory.getLogger(JSONDumpServlet.class);
 
     public static final String SERVLET_PATH =  ServletConstants.SERVLET_PATH  + "."
