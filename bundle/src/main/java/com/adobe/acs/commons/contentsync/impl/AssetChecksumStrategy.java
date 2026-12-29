@@ -60,12 +60,15 @@ public class AssetChecksumStrategy implements UpdateStrategy {
     @Override
     public List<CatalogItem> getItems(Map<String, Object> request) throws LoginException {
         String rootPath = (String)request.get("root");
-        if (rootPath == null) {
-            throw new IllegalArgumentException("root request parameter is required");
+        if (rootPath == null || !rootPath.startsWith("/") || rootPath.indexOf('[') >= 0 || rootPath.indexOf(']') >= 0) {
+            throw new IllegalArgumentException("root request parameter must be a valid JCR path");
         }
         try (ResourceResolver resolver = resourceResolverFactory.getServiceResourceResolver(ContentCatalogJobConsumer.AUTH_INFO)) {
-
-            String query = "SELECT * FROM [dam:Asset] AS s WHERE ISDESCENDANTNODE([" + rootPath + "]) ORDER BY s.[jcr:path]";
+            Resource root = resolver.getResource(rootPath);
+            if (root == null) {
+                return Collections.emptyList();
+            }
+            String query = "SELECT * FROM [dam:Asset] AS s WHERE ISDESCENDANTNODE([" + root.getPath() + "]) ORDER BY s.[jcr:path]";
             Iterator<Resource> it = resolver.findResources(query, "JCR-SQL2");
             List<CatalogItem> items = new ArrayList<>();
             while (it.hasNext()) {

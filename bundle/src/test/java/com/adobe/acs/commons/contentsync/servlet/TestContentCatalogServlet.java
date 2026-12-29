@@ -21,7 +21,11 @@ package com.adobe.acs.commons.contentsync.servlet;
 
 import com.adobe.acs.commons.contentsync.UpdateStrategy;
 import io.wcm.testing.mock.aem.junit.AemContext;
-import org.apache.sling.api.resource.ResourceNotFoundException;
+import org.apache.jackrabbit.api.JackrabbitSession;
+import org.apache.jackrabbit.api.security.user.Group;
+import org.apache.jackrabbit.api.security.user.User;
+import org.apache.jackrabbit.api.security.user.UserManager;
+import org.apache.sling.api.resource.ResourceResolver;
 import org.apache.sling.api.resource.ResourceUtil;
 import org.apache.sling.event.jobs.Job;
 import org.apache.sling.event.jobs.JobManager;
@@ -32,40 +36,55 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 
+import javax.jcr.RepositoryException;
+import javax.jcr.Session;
 import javax.json.Json;
 import javax.json.JsonArray;
 import javax.json.JsonObject;
 import javax.json.JsonReader;
+import javax.servlet.http.HttpServletResponse;
 import java.io.ByteArrayInputStream;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Collections;
 
 import static com.adobe.acs.commons.contentsync.ContentCatalogJobConsumer.JOB_TOPIC;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class TestContentCatalogServlet {
     @Rule
-    public AemContext context = new AemContext(ResourceResolverType.RESOURCEPROVIDER_MOCK);
+    public AemContext context = new AemContext(ResourceResolverType.JCR_OAK);
 
     private ContentCatalogServlet servlet;
     private UpdateStrategy updateStrategy;
     private JobManager jobManager;
+    private UserManager userManager;
 
     @Before
-    public void setUp() {
+    public void setUp() throws RepositoryException {
 
         updateStrategy = mock(UpdateStrategy.class);
         jobManager = mock(JobManager.class);
         context.registerService(UpdateStrategy.class, updateStrategy);
         context.registerService(JobManager.class, jobManager);
-        servlet = context.registerInjectActivateService(new ContentCatalogServlet());
+        servlet = context.registerInjectActivateService(new ContentCatalogServlet(),
+                Collections.singletonMap("allowedGroups", new String[]{"administrators"}));
+
+        JackrabbitSession session = (JackrabbitSession) context.resourceResolver().adaptTo(Session.class);
+        userManager = spy(session.getUserManager());
+        context.registerAdapter(ResourceResolver.class, UserManager.class, userManager);
     }
 
     @Test
@@ -216,7 +235,7 @@ public class TestContentCatalogServlet {
         context.build()
                 .resource("/content/test")
                 .resource(ResourceUtil.getParent(resultsPath))
-                .file(ResourceUtil.getName(resultsPath), new ByteArrayInputStream(resultsJson.getBytes()));
+                .file(ResourceUtil.getName(resultsPath), new ByteArrayInputStream(resultsJson.getBytes()), "application/json", 0L);
 
         // Execute
         MockSlingHttpServletResponse response = context.response();
@@ -248,7 +267,7 @@ public class TestContentCatalogServlet {
         // Simulate results resource
         context.build()
                 .resource(ResourceUtil.getParent(resultsPath))
-                .file(ResourceUtil.getName(resultsPath), new ByteArrayInputStream(resultsJson.toString().getBytes(StandardCharsets.UTF_8)))
+                .file(ResourceUtil.getName(resultsPath), new ByteArrayInputStream(resultsJson.toString().getBytes(StandardCharsets.UTF_8)), "application/json", 0L)
                 .resource("/content/exists")
         ;
 
@@ -256,6 +275,48 @@ public class TestContentCatalogServlet {
         JsonArray filtered = servlet.getJobResults(context.request(), resultsPath);
         assertEquals(1, filtered.size());
         assertEquals("/content/exists", filtered.getJsonObject(0).getString("path"));
+    }
+
+    @Test
+    public void testDoGet_DeniedForNonSyncUser() throws Exception {
+        User testUser = spy(userManager.createUser("alice", "alicespassword"));
+        Group testGroup = userManager.createGroup("testgroup");
+        doReturn(Collections.singletonList(testGroup).iterator()).when(testUser).memberOf();
+        doReturn(testUser).when(userManager).getAuthorizable(anyString());
+
+        MockSlingHttpServletRequest request = context.request();
+        request.addRequestParameter("root", "/content/test");
+        MockSlingHttpServletResponse response = context.response();
+        servlet.doGet(request, response);
+
+        assertEquals(HttpServletResponse.SC_FORBIDDEN, response.getStatus());
+        verify(jobManager, never()).addJob(any(), anyMap());
+        JsonObject result = Json.createReader(new StringReader(response.getOutputAsString())).readObject();
+        assertEquals("ERROR", result.getString("status"));
+    }
+
+    @Test
+    public void testDoGet_AllowedForSyncGroupMember() throws Exception {
+        String jobId = "2025/4/10/test-job";
+        Job job = mock(Job.class);
+        when(job.getId()).thenReturn(jobId);
+        when(job.getJobState()).thenReturn(Job.JobState.QUEUED);
+        when(jobManager.addJob(eq(JOB_TOPIC), anyMap())).thenReturn(job);
+
+        User testUser = spy(userManager.createUser("alice", "alicespassword"));
+        Group adminGroup = userManager.createGroup("administrators");
+        doReturn(Collections.singletonList(adminGroup).iterator()).when(testUser).memberOf();
+        doReturn(testUser).when(userManager).getAuthorizable(anyString());
+
+        MockSlingHttpServletRequest request = context.request();
+        request.addRequestParameter("root", "/content/test");
+        MockSlingHttpServletResponse response = context.response();
+        servlet.doGet(request, response);
+
+        assertEquals(HttpServletResponse.SC_OK, response.getStatus());
+        JsonObject result = Json.createReader(new StringReader(response.getOutputAsString())).readObject();
+        assertEquals(jobId, result.getString("jobId"));
+        assertEquals("QUEUED", result.getString("status"));
     }
 
 }
