@@ -105,7 +105,8 @@ public class ThrottledTaskRunnerImpl extends AnnotatedStandardMBean implements T
 
     private void submitWork(TimedRunnable r) {
         if (isPaused) {
-            resumeList.add(r);
+            // wrap the task the same way as the worker pool does, otherwise it cannot be compared to the tasks already waiting
+            resumeList.add(new TimedRunnableFuture(r, null));
         } else {
             workerPool.submit(r);
         }
@@ -178,6 +179,8 @@ public class ThrottledTaskRunnerImpl extends AnnotatedStandardMBean implements T
         if (!isRunning()) {
             initThreadPool();
             if (isPaused && resumeList != null) {
+                // the worker threads start as soon as the first task is added, so add the tasks in the order of their priority
+                resumeList.sort(null);
                 resumeList.forEach(workerPool::execute);
                 resumeList.clear();
             }
